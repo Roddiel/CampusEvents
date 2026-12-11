@@ -27,14 +27,20 @@ public class EventsHttpTests
 		var directory = new DirectoryInfo(AppContext.BaseDirectory);
 		while (directory != null)
 		{
-			var candidate = Path.Combine(directory.FullName, "CampusEvents");
-			if (File.Exists(Path.Combine(candidate, "CampusEvents.csproj")))
+			foreach (var candidate in new[]
 			{
-				return candidate;
+			Path.Combine(directory.FullName, "src", "CampusEvents"),
+			Path.Combine(directory.FullName, "CampusEvents")
+		})
+			{
+				if (File.Exists(Path.Combine(candidate, "CampusEvents.csproj")))
+				{
+					return candidate;
+				}
 			}
 			directory = directory.Parent;
 		}
-		throw new DirectoryNotFoundException("Cannot locate CampusEvents/CampusEvents.csproj above test output.");
+		throw new DirectoryNotFoundException("Cannot locate CampusEvents.csproj above test output.");
 	}
 
 	private static WebApplicationFactory<Program> CreateHost(IsolatedSqlServerDatabase database)
@@ -68,11 +74,16 @@ public class EventsHttpTests
 		{
 			context.Events.Add(new Event
 			{
-				Title = $"HTTP Event {number:00}", Description = "HTTP pagination example",
-				Location = "Campus", StartDateTime = start.AddDays(number),
-				EndDateTime = start.AddDays(number).AddHours(2), Capacity = 50,
-				Status = EventStatus.Published, CreatedAt = start.AddDays(-7),
-				CategoryId = category.Id, OrganizerId = organizer.Id
+				Title = $"HTTP Event {number:00}",
+				Description = "HTTP pagination example",
+				Location = "Campus",
+				StartDateTime = start.AddDays(number),
+				EndDateTime = start.AddDays(number).AddHours(2),
+				Capacity = 50,
+				Status = EventStatus.Published,
+				CreatedAt = start.AddDays(-7),
+				CategoryId = category.Id,
+				OrganizerId = organizer.Id
 			});
 		}
 		await context.SaveChangesAsync();
@@ -89,7 +100,8 @@ public class EventsHttpTests
 		using var host = CreateHost(database);
 		using var client = host.CreateClient(new WebApplicationFactoryClientOptions
 		{
-			AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost")
+			AllowAutoRedirect = false,
+			BaseAddress = new Uri("https://localhost")
 		});
 		using var response = await client.GetAsync(path);
 		var html = await response.Content.ReadAsStringAsync();
