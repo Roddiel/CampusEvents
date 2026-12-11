@@ -51,13 +51,26 @@ app.UseAuthorization();
 app.MapStaticAssets();
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}").WithStaticAssets();
 
-if (app.Environment.IsDevelopment())
+using (var scope = app.Services.CreateScope())
 {
-	using var scope = app.Services.CreateScope();
 	var services = scope.ServiceProvider;
 	var context = services.GetRequiredService<ApplicationDbContext>();
-	await DbInitializer.SeedAsync(context, services.GetRequiredService<TimeProvider>());
-	await IdentitySeedData.SeedAsync(services, builder.Configuration);
+
+	// Deployed environments apply the reviewed EF Core migrations at startup.
+	if (!app.Environment.IsDevelopment())
+	{
+		await context.Database.MigrateAsync();
+	}
+
+	// Demo data and classroom accounts: always in Development; elsewhere only when SeedDemoData=true
+	// (set as a protected app setting on the host; seed account credentials also come from host settings).
+	var seedDemoData = app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("SeedDemoData");
+
+	if (seedDemoData)
+	{
+		await DbInitializer.SeedAsync(context, services.GetRequiredService<TimeProvider>());
+		await IdentitySeedData.SeedAsync(services, builder.Configuration);
+	}
 }
 
 app.Run();
